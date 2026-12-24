@@ -13,8 +13,8 @@ public class SqliteUnitOfWorkFactory : IUnitOfWorkFactory
 }
 
 /// <summary>
-/// Một giao dịch ACID. Handler của phân hệ khác (trong tầng Data) dùng lại Connection và Transaction
-/// này để ghi dữ liệu cùng giao dịch với đơn hàng.
+/// Một giao dịch ACID. Bên nhận sự kiện của phân hệ khác lấy repository qua GetService; repository đó dùng chung
+/// Connection và Transaction này nên ghi dữ liệu cùng giao dịch với đơn hàng.
 /// </summary>
 public sealed class SqliteUnitOfWork : IUnitOfWork
 {
@@ -30,6 +30,15 @@ public sealed class SqliteUnitOfWork : IUnitOfWork
     internal SqliteConnection Connection { get; }
     internal SqliteTransaction Transaction { get; }
     public IOrderWriter Orders { get; }
+
+    /// <summary>Các repository của phân hệ khác dùng chung kết nối và giao dịch của đơn hàng.</summary>
+    public object GetService(Type serviceType)
+    {
+        if (serviceType == typeof(IRecipeRepository)) return new RecipeRepository(Connection, Transaction);
+        if (serviceType == typeof(IStockRepository)) return new StockRepository(Connection, Transaction);
+        if (serviceType == typeof(IIngredientRepository)) return new IngredientRepository(Connection, Transaction);
+        return null;
+    }
 
     public void Commit()
     {

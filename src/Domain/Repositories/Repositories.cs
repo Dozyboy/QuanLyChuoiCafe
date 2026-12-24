@@ -7,6 +7,10 @@ namespace QuanLyChuoiCafe.Domain.Repositories;
 public interface IUserRepository
 {
     User FindByUsername(string username);
+    IReadOnlyList<User> GetAll();
+    void Add(User user);
+    void Update(int id, string fullName, int roleId, int branchId, bool isActive);
+    void SetPassword(int id, string passwordHash);
 }
 
 public interface IProductRepository
@@ -23,11 +27,18 @@ public interface IProductRepository
 public interface IPromotionRepository
 {
     IReadOnlyList<Promotion> GetValidOn(DateTime date);
+    IReadOnlyList<Promotion> GetAll();
+    void Add(Promotion promotion);
+    void Update(Promotion promotion);
 }
 
 public interface ICustomerRepository
 {
     Customer FindByPhone(string phone);
+    Customer Find(int id);
+    IReadOnlyList<Customer> Search(string keyword);
+    void Add(Customer customer);
+    void Update(Customer customer);
 }
 
 public interface IShiftRepository
@@ -52,7 +63,7 @@ public sealed record OrderSummary(int Id, int BranchId, int ShiftId, int? Custom
     decimal Total, IReadOnlyList<Events.SoldItem> Items);
 
 /// <summary>Một giao dịch CSDL: không gọi Commit thì mọi thay đổi bị hoàn tác khi Dispose.</summary>
-public interface IUnitOfWork : IDisposable
+public interface IUnitOfWork : IDisposable, IServiceProvider
 {
     IOrderWriter Orders { get; }
     void Commit();
@@ -61,4 +72,15 @@ public interface IUnitOfWork : IDisposable
 public interface IUnitOfWorkFactory
 {
     IUnitOfWork Begin();
+}
+
+public static class UnitOfWorkExtensions
+{
+    /// <summary>
+    /// Lấy một repository gắn với CÙNG giao dịch của đơn hàng (ví dụ phân hệ Kho ghi nhật ký kho cùng giao dịch).
+    /// Bên nhận sự kiện chỉ biết interface, không cần biết CSDL cụ thể.
+    /// </summary>
+    public static T GetRequiredService<T>(this IUnitOfWork unitOfWork) where T : class =>
+        unitOfWork.GetService(typeof(T)) as T
+        ?? throw new InvalidOperationException($"Giao dịch hiện tại không cung cấp {typeof(T).Name}.");
 }

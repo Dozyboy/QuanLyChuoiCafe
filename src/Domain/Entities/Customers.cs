@@ -9,21 +9,28 @@ public class Customer
 
     public Customer(int id, string name, string phone, int points = 0)
     {
+        Id = id;
+        Points = points;
+        Edit(name, phone);
+    }
+
+    public int Id { get; set; }
+    public string Name { get; private set; }
+    public string Phone { get; private set; }
+    public int Points { get; }
+
+    public void Edit(string name, string phone)
+    {
         if (string.IsNullOrWhiteSpace(name)) throw new ValidationException("Tên khách hàng không được để trống.");
         if (string.IsNullOrWhiteSpace(phone) || phone.Length != 10 || !phone.All(char.IsDigit))
             throw new ValidationException("Số điện thoại phải gồm đúng 10 chữ số.");
-        Id = id;
         Name = name.Trim();
         Phone = phone;
-        Points = points;
     }
 
-    public int Id { get; }
-    public string Name { get; }
-    public string Phone { get; }
-    public int Points { get; }
-
     public static int PointsFor(decimal paidAmount) => (int)(paidAmount / AmountPerPoint);
+
+    public override string ToString() => $"{Name} - {Phone}";
 }
 
 public enum PromotionType { Percent = 0, FixedAmount = 1, BuyXGetOne = 2 }
@@ -33,9 +40,15 @@ public class Promotion
 {
     public Promotion(int id, string name, PromotionType type, decimal value, decimal minOrder, DateTime from, DateTime to)
     {
+        if (string.IsNullOrWhiteSpace(name)) throw new ValidationException("Tên khuyến mãi không được để trống.");
         if (to.Date < from.Date) throw new ValidationException("Ngày kết thúc phải sau ngày bắt đầu.");
+        if (value <= 0) throw new ValidationException("Giá trị khuyến mãi phải lớn hơn 0.");
+        if (type == PromotionType.Percent && value > 100) throw new ValidationException("Phần trăm giảm tối đa là 100.");
+        if (type == PromotionType.BuyXGetOne && value != decimal.Truncate(value))
+            throw new ValidationException("Số ly cần mua phải là số nguyên.");
+        if (minOrder < 0) throw new ValidationException("Đơn tối thiểu không được âm.");
         Id = id;
-        Name = name;
+        Name = name.Trim();
         Type = type;
         Value = value;
         MinOrder = minOrder;
@@ -43,7 +56,7 @@ public class Promotion
         To = to.Date;
     }
 
-    public int Id { get; }
+    public int Id { get; set; }
     public string Name { get; }
     public PromotionType Type { get; }
     public decimal Value { get; }

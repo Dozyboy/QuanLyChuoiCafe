@@ -5,7 +5,7 @@ using QuanLyChuoiCafe.Domain.Repositories;
 
 namespace QuanLyChuoiCafe.Data;
 
-public class UserRepository : IUserRepository
+public partial class UserRepository : IUserRepository
 {
     private readonly SqliteDatabase _db;
     public UserRepository(SqliteDatabase db) => _db = db;
@@ -104,7 +104,7 @@ public class ProductRepository : IProductRepository
     }
 }
 
-public class PromotionRepository : IPromotionRepository
+public partial class PromotionRepository : IPromotionRepository
 {
     private readonly SqliteDatabase _db;
     public PromotionRepository(SqliteDatabase db) => _db = db;
@@ -121,7 +121,7 @@ public class PromotionRepository : IPromotionRepository
     }
 }
 
-public class CustomerRepository : ICustomerRepository
+public partial class CustomerRepository : ICustomerRepository
 {
     private readonly SqliteDatabase _db;
     public CustomerRepository(SqliteDatabase db) => _db = db;
