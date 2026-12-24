@@ -70,6 +70,14 @@ public class User
         if (!Role.Allows(permission))
             throw new PermissionDeniedException($"Vai trò \"{Role.Name}\" không được thực hiện thao tác này.");
     }
+
+    /// <summary>Quản lý thao tác kho của mọi chi nhánh; thủ kho chỉ thao tác kho của chi nhánh mình.</summary>
+    public void DemandStock(int branchId)
+    {
+        Demand(Permission.ManageStock);
+        if (Role != Role.Manager && BranchId != branchId)
+            throw new PermissionDeniedException("Bạn chỉ được thao tác kho của chi nhánh mình.");
+    }
 }
 
 /// <summary>Chi nhánh trong chuỗi.</summary>

@@ -8,6 +8,9 @@ namespace QuanLyChuoiCafe.Data;
 public class SqliteDatabase
 {
     private const string DateTimeFormat = "yyyy-MM-dd HH:mm:ss";
+
+    /// <summary>Mật khẩu chung của các tài khoản demo (chỉ dùng chạy thử trên máy cá nhân).</summary>
+    public const string DemoPassword = "Demo@123";
     private readonly string _connectionString;
 
     public SqliteDatabase(string path)
@@ -20,10 +23,19 @@ public class SqliteDatabase
         }.ToString();
     }
 
+    /// <summary>Bật khi nạp dữ liệu mẫu số lượng lớn: bỏ đồng bộ đĩa từng giao dịch cho nhanh.</summary>
+    public bool FastWrites { get; set; }
+
     public SqliteConnection Open()
     {
         var connection = new SqliteConnection(_connectionString);
         connection.Open();
+        if (FastWrites)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA synchronous = OFF; PRAGMA journal_mode = MEMORY;";
+            command.ExecuteNonQuery();
+        }
         return connection;
     }
 
@@ -44,11 +56,13 @@ public class SqliteDatabase
     /// <summary>Tài khoản chỉ dùng để chạy thử trên máy cá nhân (xem README).</summary>
     private static void CreateDemoUsers(SqliteConnection connection, SqliteTransaction transaction)
     {
-        var demo = new (string Username, string FullName, string Password, int RoleId)[]
+        var demo = new (string Username, string FullName, string Password, int RoleId, int BranchId)[]
         {
-            ("quanly", "Quản lý Demo", "Demo@123", 1),
-            ("thungan", "Thu ngân Demo", "Demo@123", 2),
-            ("thukho", "Thủ kho Demo", "Demo@123", 3)
+            ("quanly", "Quản lý Demo", DemoPassword, 1, 1),
+            ("thungan", "Thu ngân Demo", DemoPassword, 2, 1),
+            ("thukho", "Thủ kho Demo", DemoPassword, 3, 1),
+            ("thungan2", "Thu ngân Demo 2", DemoPassword, 2, 2),
+            ("thukho2", "Thủ kho Demo 2", DemoPassword, 3, 2)
         };
 
         foreach (var user in demo)
@@ -58,9 +72,9 @@ public class SqliteDatabase
             if (Convert.ToInt64(exists) > 0) continue;
 
             connection.Command(transaction,
-                "INSERT INTO users (username, full_name, password_hash, role_id, branch_id) VALUES ($u, $n, $h, $r, 1)",
+                "INSERT INTO users (username, full_name, password_hash, role_id, branch_id) VALUES ($u, $n, $h, $r, $b)",
                 ("$u", user.Username), ("$n", user.FullName),
-                ("$h", PasswordHasher.Hash(user.Password)), ("$r", user.RoleId)).ExecuteNonQuery();
+                ("$h", PasswordHasher.Hash(user.Password)), ("$r", user.RoleId), ("$b", user.BranchId)).ExecuteNonQuery();
         }
     }
 

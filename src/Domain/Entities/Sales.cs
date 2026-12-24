@@ -101,12 +101,6 @@ public class Order
             _lines.Add(new OrderLine(size.Id, product.Name, size.Name, size.Price, quantity));
     }
 
-    public void ChangeQuantity(int productSizeId, int quantity)
-    {
-        EnsureDraft();
-        FindLine(productSizeId).SetQuantity(quantity);
-    }
-
     public void RemoveItem(int productSizeId)
     {
         EnsureDraft();
