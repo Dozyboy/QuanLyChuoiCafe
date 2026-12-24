@@ -1,5 +1,3 @@
-using QuanLyChuoiCafe.Domain.Exceptions;
-
 namespace QuanLyChuoiCafe.App;
 
 /// <summary>Quy ước giao diện dùng chung cho mọi form (cả hai phân hệ).</summary>

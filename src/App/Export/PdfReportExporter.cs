@@ -1,7 +1,4 @@
 using System.Drawing.Printing;
-using QuanLyChuoiCafe.Data.Export;
-using QuanLyChuoiCafe.Domain.Exceptions;
-using QuanLyChuoiCafe.Domain.Reports;
 
 namespace QuanLyChuoiCafe.App.Export;
 
@@ -106,7 +103,6 @@ public static class ExportJobs
 {
     public static ReportExportJob For(ExportFormat format) => format switch
     {
-        ExportFormat.Csv => new CsvExportJob(),
         ExportFormat.Excel => new ExcelExportJob(),
         ExportFormat.Pdf => new PdfExportJob(),
         _ => throw new ArgumentOutOfRangeException(nameof(format))

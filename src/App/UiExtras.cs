@@ -1,4 +1,4 @@
-using QuanLyChuoiCafe.Domain.Entities;
+using System.Globalization;
 
 namespace QuanLyChuoiCafe.App;
 
@@ -54,6 +54,22 @@ public static class UiX
         }
         return panel;
     }
+
+    /// <summary>Cột số lượng của lưới: chỉ cho gõ chữ số.</summary>
+    public static void DigitsOnly(this DataGridView grid, int column) => grid.EditingControlShowing += (_, e) =>
+    {
+        e.Control.KeyPress -= RejectNonDigit;
+        if (grid.CurrentCell.ColumnIndex == column) e.Control.KeyPress += RejectNonDigit;
+    };
+
+    private static void RejectNonDigit(object sender, KeyPressEventArgs e) =>
+        e.Handled = !char.IsControl(e.KeyChar) && !char.IsAsciiDigit(e.KeyChar);
+
+    /// <summary>Đọc số lượng nguyên trong một ô lưới; ô trống hoặc dán chữ vào thì báo lỗi nghiệp vụ.</summary>
+    public static int ReadQuantity(DataGridViewCell cell, string itemName) =>
+        int.TryParse(Convert.ToString(cell.Value), NumberStyles.None, CultureInfo.InvariantCulture, out var quantity)
+            ? quantity
+            : throw new ValidationException($"Số lượng của \"{itemName}\" phải là số nguyên, chỉ gõ chữ số.");
 
     public static bool Confirm(string message) =>
         MessageBox.Show(message, "Xác nhận", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;

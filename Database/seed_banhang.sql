@@ -21,12 +21,6 @@ INSERT OR IGNORE INTO product_sizes (id, product_id, name, price) VALUES
     (11, 6, 'M', 39000), (12, 6, 'L', 45000),
     (13, 7, 'M', 35000), (14, 7, 'L', 41000);
 
-INSERT OR IGNORE INTO customers (id, name, phone, points) VALUES
-    (1, 'Khách mẫu An', '0900000001', 12),
-    (2, 'Khách mẫu Bình', '0900000002', 40),
-    (3, 'Khách mẫu Chi', '0900000003', 0);
-
 INSERT OR IGNORE INTO promotions (id, name, type, value, min_order, date_from, date_to) VALUES
     (1, 'Giảm 10% đơn từ 100.000 đ', 0, 10, 100000, '2026-01-01', '2027-12-31'),
-    (2, 'Giảm 20.000 đ đơn từ 150.000 đ', 1, 20000, 150000, '2026-01-01', '2027-12-31'),
-    (3, 'Mua 2 tặng 1', 2, 2, 0, '2026-01-01', '2027-12-31');
+    (2, 'Giảm 20.000 đ đơn từ 150.000 đ', 1, 20000, 150000, '2026-01-01', '2027-12-31');
