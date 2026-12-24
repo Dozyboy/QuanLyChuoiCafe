@@ -1,5 +1,6 @@
 using QuanLyChuoiCafe.Domain.Entities;
 using QuanLyChuoiCafe.Domain.Repositories;
+using QuanLyChuoiCafe.Domain.Services;
 
 namespace QuanLyChuoiCafe.App.Forms;
 
@@ -7,6 +8,7 @@ namespace QuanLyChuoiCafe.App.Forms;
 public class frm_dm_san_pham : Form
 {
     private readonly IProductRepository _products;
+    private readonly MasterDataService _service;
     private readonly User _user;
     private IReadOnlyList<Category> _categories = Array.Empty<Category>();
     private bool _loading = true;
@@ -17,9 +19,10 @@ public class frm_dm_san_pham : Form
         ("category", "Nhóm", 24, null), ("sizes", "Số size", 10, "0"), ("active", "Trạng thái", 18, null));
     private readonly DataGridView _detail = Ui.Grid(("size", "Size", 50, null), ("price", "Giá bán (đ)", 50, "#,##0"));
 
-    public frm_dm_san_pham(IProductRepository products, User user)
+    public frm_dm_san_pham(AppServices services, User user)
     {
-        _products = products;
+        _products = services.Products;
+        _service = services.MasterData;
         _user = user;
         SuspendLayout();
         Ui.Prepare(this, "Danh mục món", 980, 640);
@@ -94,15 +97,10 @@ public class frm_dm_san_pham : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         Ui.Try(() =>
         {
-            _user.Demand(Permission.ManageCatalog);
-            if (product == null)
-                _products.Add(new Product(0, dialog.ProductName_, dialog.CategoryId));
-            else
-            {
-                product.Rename(dialog.ProductName_);
-                product.MoveTo(dialog.CategoryId);
-                _products.Update(product);
-            }
+            var target = product ?? new Product(0, dialog.ProductName_, dialog.CategoryId);
+            target.Rename(dialog.ProductName_);
+            target.MoveTo(dialog.CategoryId);
+            _service.SaveProduct(_user, target);
         });
         Reload();
     }
@@ -113,9 +111,8 @@ public class frm_dm_san_pham : Form
         if (product == null) return;
         Ui.Try(() =>
         {
-            _user.Demand(Permission.ManageCatalog);
             product.IsActive = !product.IsActive;
-            _products.Update(product);
+            _service.SaveProduct(_user, product);
         });
         Reload();
     }
@@ -128,19 +125,11 @@ public class frm_dm_san_pham : Form
         if (dialog.ShowDialog(this) != DialogResult.OK) return;
         Ui.Try(() =>
         {
-            _user.Demand(Permission.ManageCatalog);
-            if (size == null)
-            {
-                var added = new ProductSize(0, product.Id, dialog.SizeName, dialog.Price);
-                product.AddSize(added);
-                _products.AddSize(added);
-            }
-            else
-            {
-                size.Rename(dialog.SizeName);
-                size.ChangePrice(dialog.Price);
-                _products.UpdateSize(size);
-            }
+            var target = size ?? new ProductSize(0, product.Id, dialog.SizeName, dialog.Price);
+            if (size == null) product.AddSize(target);
+            target.Rename(dialog.SizeName);
+            target.ChangePrice(dialog.Price);
+            _service.SaveSize(_user, target);
         });
         Reload();
     }
