@@ -1,7 +1,7 @@
 # Quản lý chuỗi quán cà phê / trà sữa
 
 Bài tập lớn môn Lập trình hướng đối tượng (MI4090) - Nhóm 73.
-C# .NET 8, Windows Forms, SQLite. Đang phát triển: phân hệ Bán hàng đã có bản đầu, phân hệ Kho chưa làm (xem [PHANCONG.md](PHANCONG.md)).
+C# .NET 8, Windows Forms, SQLite. Hai phân hệ Bán hàng và Kho đã cài đặt, 73 ca kiểm thử đạt (`dotnet test`). Phân công: [PHANCONG.md](PHANCONG.md).
 
 ## Chạy thử
 
@@ -22,6 +22,7 @@ Tài khoản demo (chỉ để chạy thử trên máy cá nhân), mật khẩu 
 | `quanly` | Quản lý chuỗi |
 | `thungan` | Thu ngân |
 | `thukho` | Thủ kho |
+| `thungan2`, `thukho2` | Thu ngân, thủ kho của chi nhánh 2 |
 
 Thứ tự dùng: đăng nhập, mở ca, bán hàng, đóng ca.
 
@@ -38,4 +39,11 @@ Thứ tự dùng: đăng nhập, mở ca, bán hàng, đóng ca.
 ## Design pattern đã cài
 
 - **Strategy**: `src/Domain/Discounts` - các cách tính khuyến mãi.
-- **Observer**: `src/Domain/Events` - thanh toán đơn phát sự kiện để phân hệ Kho trừ nguyên liệu.
+- **Observer**: `src/Domain/Events` - thanh toán đơn phát sự kiện để phân hệ Kho trừ nguyên liệu trong cùng giao dịch.
+- **Factory Method**: `src/Domain/Reports` - chọn bộ xuất báo cáo CSV, Excel, PDF.
+
+## Lệnh phụ của chương trình
+
+- `--seed-demo [đường dẫn db]`: nạp dữ liệu mẫu 01/09-30/11/2026 (có đường dẫn thì chạy im lặng).
+- `--screenshot <thư mục>`: nạp dữ liệu rồi chụp ảnh các form.
+- `--selftest-pdf <tệp>`: thử xuất PDF.
