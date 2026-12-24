@@ -1,120 +1,75 @@
-using QuanLyChuoiCafe.Data;
-using QuanLyChuoiCafe.Domain.Discounts;
-using QuanLyChuoiCafe.Domain.Entities;
-using QuanLyChuoiCafe.Domain.Events;
-using QuanLyChuoiCafe.Domain.Exceptions;
-using QuanLyChuoiCafe.Domain.Services;
-
 namespace QuanLyChuoiCafe.Tests.BanHang;
 
-/// <summary>Test tích hợp: dịch vụ bán hàng chạy trên CSDL SQLite thật (file tạm).</summary>
+/// <summary>Test tích hợp của Bán hàng trên CSDL SQLite thật.</summary>
 public sealed class SalesIntegrationTests : IDisposable
 {
-    private readonly string _path = Path.Combine(Path.GetTempPath(), $"cafe_test_{Guid.NewGuid():N}.db");
-    private readonly SqliteDatabase _db;
-    private readonly FakeStockHandler _stock = new();
-    private readonly SalesService _sales;
-    private readonly ShiftService _shifts;
-    private readonly ProductRepository _products;
-    private readonly CustomerRepository _customers;
-    private readonly User _manager;
+    private readonly World _w = new();
 
-    public SalesIntegrationTests()
+    public void Dispose() => _w.Dispose();
+
+    [Fact]
+    public void Shift_flow_open_sell_close_reconciles_cash()                     // luồng: mở ca → bán → đóng ca
     {
-        _db = new SqliteDatabase(_path);
-        _db.Initialize(Path.Combine(AppContext.BaseDirectory, "Database"));
-        var shiftRepository = new ShiftRepository(_db);
-        var publisher = new OrderEventPublisher();
-        publisher.Subscribe(_stock);
-        _sales = new SalesService(new SqliteUnitOfWorkFactory(_db), shiftRepository, publisher, () => Sample.Now);
-        _shifts = new ShiftService(shiftRepository, () => Sample.Now);
-        _products = new ProductRepository(_db);
-        _customers = new CustomerRepository(_db);
-        _manager = new AuthService(new UserRepository(_db)).Login("quanly", "Demo@123");
-    }
+        Assert.Throws<ShiftException>(() => _w.Graph.Sales.NewOrder(_w.Cashier));   // QT1: chưa mở ca
+        _w.StockForCoffeeMilk(10);
+        _w.Graph.Shifts.Open(_w.Cashier, 500_000);
+        _w.Sell(2);
+        _w.Sell(1, PaymentMethod.BankTransfer);
 
-    public void Dispose() => File.Delete(_path);
+        var report = _w.Graph.Shifts.Close(_w.Cashier, 558_000);
 
-    /// <summary>Đơn 4 ly cà phê sữa M (29.000 đ) của khách mẫu có 40 điểm.</summary>
-    private Order DraftOrder()
-    {
-        var order = _sales.NewOrder(_manager);
-        var product = _products.Search(null, "Cà phê sữa", true).Single();
-        order.AddItem(product, product.Sizes[0], 4);
-        order.AssignCustomer(_customers.FindByPhone("0900000002").Id);
-        return order;
-    }
-
-    private long Count(string table)
-    {
-        using var connection = _db.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = $"SELECT COUNT(*) FROM {table}";
-        return (long)command.ExecuteScalar();
+        Assert.Equal(58_000, report.CashSales);   // chuyển khoản không tính vào tiền mặt
+        Assert.Equal(0, report.Difference);
     }
 
     [Fact]
-    public void Checkout_saves_order_adds_points_and_notifies_stock()
+    public void Cancelled_order_leaves_revenue_but_does_not_restock()            // QT13
     {
-        _shifts.Open(_manager, 500_000);
-        var order = DraftOrder();
-        order.ApplyDiscount(new PercentDiscount("10%", 10, 100_000));
+        _w.StockForCoffeeMilk(10);
+        _w.Graph.Shifts.Open(_w.Cashier, 0);
+        var order = _w.Sell(1);
 
-        _sales.Checkout(_manager, order, PaymentMethod.Cash, 200_000);
+        _w.Graph.Sales.Cancel(_w.Manager, order.Id, "Khách đổi ý");
 
-        Assert.Equal(1, Count("orders"));
-        Assert.Equal(50, _customers.FindByPhone("0900000002").Points); // 40 + 104.400 / 10.000
-        Assert.Equal(4, _stock.Received.Single().Items.Single().Quantity);
-        Assert.Equal(104_400, _shifts.Close(_manager, 604_400).CashSales);
+        Assert.Equal(180 - 18, _w.Quantity(1));   // nguyên liệu đã pha không quay lại kho
+        Assert.Equal(0, _w.Graph.Shifts.Close(_w.Cashier, 0).CashSales);
+        Assert.Throws<ValidationException>(() => _w.Graph.Sales.Cancel(_w.Manager, order.Id, "Hủy lần hai"));
     }
 
     [Fact]
-    public void Checkout_rolls_back_everything_when_stock_handler_fails()
+    public void Cannot_cancel_an_order_of_a_closed_shift()                       // QT6
     {
-        _shifts.Open(_manager, 0);
-        _stock.OutOfStock = true;
-        var order = DraftOrder();
+        _w.StockForCoffeeMilk(10);
+        _w.Graph.Shifts.Open(_w.Cashier, 0);
+        var order = _w.Sell(1);
+        _w.Graph.Shifts.Close(_w.Cashier, 29_000);
 
-        Assert.Throws<ValidationException>(() => _sales.Checkout(_manager, order, PaymentMethod.Cash, 200_000));
+        Assert.Throws<ShiftException>(() => _w.Graph.Sales.Cancel(_w.Manager, order.Id, "Khách đổi ý"));
 
-        Assert.Equal(0, Count("orders"));
-        Assert.Equal(0, Count("order_lines"));
-        Assert.Equal(0, Count("payments"));
-        Assert.Equal(40, _customers.FindByPhone("0900000002").Points);
-        Assert.Equal(OrderStatus.Draft, order.Status);
+        Assert.Equal(1, _w.Scalar("SELECT COUNT(*) FROM orders WHERE status = 1"));
     }
 
     [Fact]
-    public void Cancel_revokes_points_and_removes_cash_from_shift()
+    public void Sales_reports_agree_with_the_invoices()                          // BC01, BC02
     {
-        var shift = _shifts.Open(_manager, 0);
-        var order = DraftOrder();
-        _sales.Checkout(_manager, order, PaymentMethod.Cash, 116_000);
+        _w.StockForCoffeeMilk(10);
+        _w.Graph.Shifts.Open(_w.Cashier, 0);
+        _w.Sell(2);
+        _w.Sell(1, PaymentMethod.BankTransfer);
 
-        _sales.Cancel(_manager, order.Id, shift.Id, "Khách đổi ý");
-
-        Assert.Equal(40, _customers.FindByPhone("0900000002").Points);
-        Assert.Equal(0, _shifts.Close(_manager, 0).CashSales);
+        var total = _w.Graph.SalesReports.DailyRevenue(_w.Manager, 1, _w.Now, _w.Now).Rows.Last();
+        Assert.Equal(2, total[1]);
+        Assert.Equal(87_000m, total[4]);
+        var top = Assert.Single(_w.Graph.SalesReports.TopProducts(_w.Manager, 1, _w.Now, _w.Now).Rows);
+        Assert.Equal(new object[] { 1, "Cà phê sữa", 3, 87_000m, 100m }, top);
     }
 
     [Fact]
-    public void Cannot_cancel_an_order_of_a_closed_shift()
+    public void Accounts_are_protected()                                         // RBAC
     {
-        var shift = _shifts.Open(_manager, 0);
-        var order = DraftOrder();
-        _sales.Checkout(_manager, order, PaymentMethod.Cash, 116_000);
-        _shifts.Close(_manager, 116_000);
-
-        Assert.Throws<ShiftException>(() => _sales.Cancel(_manager, order.Id, shift.Id, "Khách đổi ý"));
-
-        Assert.Equal(51, _customers.FindByPhone("0900000002").Points);   // điểm giữ nguyên: 40 + 11
+        Assert.Throws<AuthenticationException>(() => _w.Graph.Auth.Login("quanly", "sai"));
+        Assert.Throws<PermissionDeniedException>(() => _w.Graph.MasterData.GetUsers(_w.Cashier));
+        Assert.Throws<ValidationException>(() =>
+            _w.Graph.MasterData.UpdateUser(_w.Manager, _w.Manager, "Quản lý", Role.Cashier, 1, true));   // không tự hạ quyền
     }
-
-    [Fact]
-    public void Cannot_sell_without_open_shift() =>
-        Assert.Throws<ShiftException>(() => _sales.NewOrder(_manager));
-
-    [Fact]
-    public void Login_with_wrong_password_is_rejected() =>
-        Assert.Throws<AuthenticationException>(() => new AuthService(new UserRepository(_db)).Login("quanly", "sai"));
 }

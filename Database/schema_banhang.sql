@@ -1,4 +1,4 @@
--- Phân hệ Bán hàng, Quản trị, Khách hàng (TV1). Chuẩn 3NF, tiền lưu số nguyên (đồng).
+-- Phân hệ Bán hàng, Quản trị (TV1). Chuẩn 3NF, tiền lưu số nguyên (đồng).
 CREATE TABLE IF NOT EXISTS roles (
     id      INTEGER PRIMARY KEY,
     name    TEXT NOT NULL UNIQUE
@@ -40,13 +40,6 @@ CREATE TABLE IF NOT EXISTS product_sizes (
     UNIQUE (product_id, name)
 );
 
-CREATE TABLE IF NOT EXISTS customers (
-    id     INTEGER PRIMARY KEY AUTOINCREMENT,
-    name   TEXT NOT NULL,
-    phone  TEXT NOT NULL UNIQUE,
-    points INTEGER NOT NULL DEFAULT 0
-);
-
 CREATE TABLE IF NOT EXISTS promotions (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     name      TEXT NOT NULL UNIQUE,
@@ -73,7 +66,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS ux_shifts_open ON shifts(cashier_id) WHERE clo
 CREATE TABLE IF NOT EXISTS orders (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     shift_id      INTEGER NOT NULL REFERENCES shifts(id),
-    customer_id   INTEGER REFERENCES customers(id),
     status        INTEGER NOT NULL,
     discount_name TEXT NOT NULL,
     discount      INTEGER NOT NULL,

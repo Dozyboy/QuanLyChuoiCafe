@@ -20,13 +20,6 @@ INSERT OR IGNORE INTO suppliers (id, name, phone, address) VALUES
     (2, 'Nhà phân phối Sữa Việt', '0247654321', 'Cầu Giấy, Hà Nội'),
     (3, 'Cửa hàng Nguyên liệu Pha chế An Phát', '0243456789', 'Hai Bà Trưng, Hà Nội');
 
--- Giá nhập theo đơn vị cơ bản (đồng trên mỗi g, ml, cái).
-INSERT OR IGNORE INTO supplier_ingredients (supplier_id, ingredient_id, price) VALUES
-    (1, 1, 250), (1, 4, 22), (1, 5, 220), (1, 6, 1100),
-    (2, 2, 58), (2, 3, 28),
-    (3, 7, 40), (3, 8, 70), (3, 9, 35), (3, 10, 25), (3, 11, 60), (3, 12, 3), (3, 13, 45), (3, 14, 700),
-    (3, 4, 24);
-
 -- Công thức: size M (mã lẻ) và size L (mã chẵn) của 7 món trong seed_banhang.sql.
 INSERT OR IGNORE INTO recipe_lines (product_size_id, ingredient_id, quantity) VALUES
     -- Cà phê đen
