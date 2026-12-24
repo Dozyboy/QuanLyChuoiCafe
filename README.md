@@ -1,7 +1,7 @@
 # Quản lý chuỗi quán cà phê / trà sữa
 
 Bài tập lớn môn Lập trình hướng đối tượng (MI4090) - Nhóm 73.
-C# .NET 8, Windows Forms, SQLite. Hai phân hệ Bán hàng và Kho đã cài đặt, 73 ca kiểm thử đạt (`dotnet test`). Phân công: [PHANCONG.md](PHANCONG.md).
+C# .NET 8, Windows Forms, SQLite. Hai phân hệ Bán hàng và Kho đã cài đặt, 77 ca kiểm thử đạt (`dotnet test`). Phân công: [PHANCONG.md](PHANCONG.md).
 
 ## Chạy thử
 

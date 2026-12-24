@@ -92,18 +92,18 @@ internal class OrderWriter : IOrderWriter
     public OrderSummary FindSummary(int orderId)
     {
         var header = Command(@"
-                SELECT o.shift_id, s.branch_id, o.customer_id, o.status, p.amount_due
+                SELECT o.shift_id, s.branch_id, o.customer_id, o.status, p.amount_due, s.closed_at IS NULL
                 FROM orders o JOIN shifts s ON s.id = o.shift_id JOIN payments p ON p.order_id = o.id
                 WHERE o.id = $id", ("$id", orderId))
             .ReadAll(r => (ShiftId: r.GetInt32(0), BranchId: r.GetInt32(1),
                 CustomerId: r.IsDBNull(2) ? (int?)null : r.GetInt32(2),
-                Status: (OrderStatus)r.GetInt32(3), Total: r.GetInt64(4)));
+                Status: (OrderStatus)r.GetInt32(3), Total: r.GetInt64(4), IsShiftOpen: r.GetBoolean(5)));
         if (header.Count == 0) return null;
 
         var items = Command("SELECT product_size_id, quantity FROM order_lines WHERE order_id = $id", ("$id", orderId))
             .ReadAll(r => new SoldItem(r.GetInt32(0), r.GetInt32(1)));
         var h = header[0];
-        return new OrderSummary(orderId, h.BranchId, h.ShiftId, h.CustomerId, h.Status, h.Total, items);
+        return new OrderSummary(orderId, h.BranchId, h.ShiftId, h.IsShiftOpen, h.CustomerId, h.Status, h.Total, items);
     }
 
     public void MarkCancelled(int orderId, string reason, DateTime cancelledAt) =>

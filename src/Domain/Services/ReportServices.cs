@@ -98,7 +98,7 @@ public class StockReportService
             new[] { "Nguyên liệu", "ĐVT", "Định mức", "Thực tế", "Chênh lệch", "Lệch (%)" }, rows);
     }
 
-    /// <summary>BC05, báo cáo liên phân hệ: doanh thu lấy từ Bán hàng, giá vốn lấy từ nhật ký kho.</summary>
+    /// <summary>BC05, báo cáo liên phân hệ: doanh thu lấy từ Bán hàng, giá vốn lấy từ nhật ký kho. Tính từ ngày đầu tháng của kỳ chọn.</summary>
     public ReportTable GrossProfit(User user, int branchId, DateTime from, DateTime to)
     {
         user.Demand(Permission.ManageCatalog);
@@ -122,7 +122,7 @@ public class StockReportService
             rows.Add(new object[] { $"{month:MM/yyyy}", income, Math.Round(cogs), Math.Round(profit),
                 income == 0 ? 0m : Math.Round(profit * 100 / income, 1) });
         }
-        return new ReportTable($"BC05 Lãi gộp {from:dd/MM/yyyy} - {to:dd/MM/yyyy}",
+        return new ReportTable($"BC05 Lãi gộp {start:dd/MM/yyyy} - {to:dd/MM/yyyy}",
             new[] { "Tháng", "Doanh thu", "Giá vốn", "Lãi gộp", "Tỷ suất (%)" }, rows);
     }
 }

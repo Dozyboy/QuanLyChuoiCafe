@@ -57,22 +57,25 @@ public sealed class FixedAmountDiscount : IDiscountStrategy
     public decimal CalculateDiscount(Order order) => order.Subtotal >= _minOrder ? _amount : 0;
 }
 
-/// <summary>Mua X ly tặng 1: cứ đủ X+1 ly thì ly rẻ nhất trong nhóm được miễn phí.</summary>
+/// <summary>Mua X ly tặng 1 khi đơn đạt giá trị tối thiểu: cứ đủ X+1 ly thì được miễn phí một ly rẻ nhất.</summary>
 public sealed class BuyXGetOneDiscount : IDiscountStrategy
 {
     private readonly int _buy;
+    private readonly decimal _minOrder;
 
-    public BuyXGetOneDiscount(string name, int buy)
+    public BuyXGetOneDiscount(string name, int buy, decimal minOrder = 0)
     {
         if (buy < 1) throw new ValidationException("Số ly cần mua phải từ 1.");
         Name = name;
         _buy = buy;
+        _minOrder = minOrder;
     }
 
     public string Name { get; }
 
     public decimal CalculateDiscount(Order order)
     {
+        if (order.Subtotal < _minOrder) return 0;
         var cups = order.Lines
             .SelectMany(l => Enumerable.Repeat(l.UnitPrice, l.Quantity))
             .OrderBy(price => price)
@@ -94,7 +97,7 @@ public static class DiscountSelector
         {
             PromotionType.Percent => new PercentDiscount(promotion.Name, promotion.Value, promotion.MinOrder),
             PromotionType.FixedAmount => new FixedAmountDiscount(promotion.Name, promotion.Value, promotion.MinOrder),
-            PromotionType.BuyXGetOne => new BuyXGetOneDiscount(promotion.Name, (int)promotion.Value),
+            PromotionType.BuyXGetOne => new BuyXGetOneDiscount(promotion.Name, (int)promotion.Value, promotion.MinOrder),
             _ => throw new ValidationException("Kiểu khuyến mãi chưa được hỗ trợ.")
         };
     }

@@ -92,8 +92,13 @@ public class frm_nv_kiem_ke : Form
         foreach (DataGridViewRow row in _lines.Rows)
         {
             var cell = row.Cells["actual"].Value;
-            if (string.IsNullOrWhiteSpace(Convert.ToString(cell))) continue;
             var line = (StockTakeLine)row.Tag;
+            if (string.IsNullOrWhiteSpace(Convert.ToString(cell)))
+            {
+                if (!line.IsCounted) continue;
+                Ui.Info($"Số đếm của \"{_ingredients[line.IngredientId].Name}\" đã lưu trước đó. Hãy gõ số mới thay vì xóa trống.");
+                return false;
+            }
             var reason = Convert.ToString(row.Cells["reason"].Value);
             var saved = Ui.Try(() =>
             {
