@@ -6,34 +6,33 @@ using QuanLyChuoiCafe.Domain.Services;
 
 namespace QuanLyChuoiCafe.App;
 
-/// <summary>Nơi duy nhất tạo và ghép các đối tượng (composition root). Form nhận phụ thuộc qua constructor.</summary>
+/// <summary>
+/// Cầu nối giữa giao diện và <see cref="ServiceGraph"/> (nơi ghép toàn bộ đối tượng, dùng chung với test và bộ nạp dữ liệu mẫu).
+/// Form nhận đối tượng này qua constructor.
+/// </summary>
 public class AppServices
 {
     public AppServices(string databasePath)
     {
         var database = new SqliteDatabase(databasePath);
         database.Initialize(Path.Combine(AppContext.BaseDirectory, "Database"));
-
-        Products = new ProductRepository(database);
-        Promotions = new PromotionRepository(database);
-        Customers = new CustomerRepository(database);
-        var shifts = new ShiftRepository(database);
-
-        // Phân hệ Kho (TV2) sẽ đăng ký handler trừ kho vào publisher tại đây.
-        Publisher = new OrderEventPublisher();
-
-        Auth = new AuthService(new UserRepository(database));
-        Shifts = new ShiftService(shifts, () => DateTime.Now);
-        Sales = new SalesService(new SqliteUnitOfWorkFactory(database), shifts, Publisher, () => DateTime.Now);
+        Graph = new ServiceGraph(database, () => DateTime.Now);
     }
 
-    public IProductRepository Products { get; }
-    public IPromotionRepository Promotions { get; }
-    public ICustomerRepository Customers { get; }
-    public OrderEventPublisher Publisher { get; }
-    public AuthService Auth { get; }
-    public ShiftService Shifts { get; }
-    public SalesService Sales { get; }
+    public ServiceGraph Graph { get; }
+    public SqliteDatabase Database => Graph.Database;
+
+    public IProductRepository Products => Graph.Products;
+    public IPromotionRepository Promotions => Graph.Promotions;
+    public ICustomerRepository Customers => Graph.Customers;
+    public OrderEventPublisher Publisher => Graph.Publisher;
+    public AuthService Auth => Graph.Auth;
+    public ShiftService Shifts => Graph.Shifts;
+    public SalesService Sales => Graph.Sales;
+    public MasterDataService MasterData => Graph.MasterData;
+    public SalesReportService SalesReports => Graph.SalesReports;
+    public InventoryService Inventory => Graph.Inventory;
+    public StockReportService StockReports => Graph.StockReports;
 
     /// <summary>Đường dẫn CSDL đọc từ appsettings.json; đường dẫn tương đối tính từ thư mục chương trình.</summary>
     public static string ReadDatabasePath()
