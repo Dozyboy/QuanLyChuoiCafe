@@ -214,6 +214,7 @@ public class InventoryService
         var take = uow.StockTakes.Find(takeId) ?? throw new ValidationException("Không tìm thấy phiếu kiểm kê.");
         var now = _clock();
         take.Approve(manager.Id, now);
+        EnsureNotAdjustedSince(uow, take);
 
         foreach (var line in take.Lines.Where(l => l.Difference != 0))
         {
@@ -226,6 +227,18 @@ public class InventoryService
         }
         uow.StockTakes.Update(take);
         uow.Commit();
+    }
+
+    /// <summary>
+    /// Hai phiếu lập trên cùng một tồn sổ sẽ ghi nhận cùng một khoản lệch hai lần, nên phiếu duyệt sau bị từ chối.
+    /// </summary>
+    private static void EnsureNotAdjustedSince(IInventoryUnitOfWork uow, StockTake take)
+    {
+        var differing = take.Lines.Where(l => l.Difference != 0).Select(l => l.IngredientId).ToHashSet();
+        var other = uow.StockTakes.List(take.BranchId).FirstOrDefault(t => t.Id != take.Id && t.ApprovedAt >= take.TakenAt &&
+            t.Lines.Any(l => l.Difference != 0 && differing.Contains(l.IngredientId)));
+        if (other != null)
+            throw new ValidationException($"Phiếu kiểm kê số {other.Id} đã chỉnh tồn sau khi lập phiếu này. Hãy lập phiếu kiểm kê mới.");
     }
 
     // ---------------------------------------------------------------- hỗ trợ

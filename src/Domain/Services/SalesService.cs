@@ -72,7 +72,7 @@ public class SalesService
         var summary = unitOfWork.Orders.FindSummary(orderId)
                       ?? throw new ValidationException("Không tìm thấy đơn hàng.");
         if (summary.Status != OrderStatus.Paid) throw new ValidationException("Chỉ hủy được đơn đã thanh toán.");
-        if (summary.ShiftId != openShiftId) throw new ShiftException("Chỉ hủy được đơn của ca đang mở.");
+        if (summary.ShiftId != openShiftId || !summary.IsShiftOpen) throw new ShiftException("Chỉ hủy được đơn của ca đang mở.");
 
         var now = _clock();
         unitOfWork.Orders.MarkCancelled(orderId, reason.Trim(), now);

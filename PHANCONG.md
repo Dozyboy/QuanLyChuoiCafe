@@ -4,7 +4,7 @@
 TV1: Minh (Bán hàng, Quản trị, Khách hàng). TV2: Hiền (Kho, Công thức).
 Mốc nộp báo cáo PDF và mã nguồn: **30/12/2026**. Ngưỡng số lượng lấy từ checklist "Nhóm 02 người".
 
-## 1. Hiện trạng (20/12/2026)
+## 1. Hiện trạng (25/12/2026)
 
 | Phần | Trạng thái |
 |---|---|
@@ -12,8 +12,8 @@ Mốc nộp báo cáo PDF và mã nguồn: **30/12/2026**. Ngưỡng số lượ
 | TV1: đăng nhập, phân quyền, bán hàng, ca làm, món, khách hàng, khuyến mãi, người dùng, báo cáo bán hàng | Xong |
 | TV1: hủy đơn | Xong (frm_nv_hoa_don) |
 | Strategy, Observer (cả bên phát và bên nhận), Factory Method | Xong |
-| 28 ca test Bán hàng, 45 ca test Kho (tổng 73) | Đạt |
-| TV2: toàn bộ phân hệ Kho | Đã cài đặt (8 form, 10 bảng, 45 test) |
+| 30 ca test Bán hàng, 47 ca test Kho (tổng 77) | Đạt |
+| TV2: toàn bộ phân hệ Kho | Đã cài đặt (8 form, 10 bảng, 47 test) |
 
 Phần lớn mã hiện có được viết với công cụ AI (Claude Code) theo yêu cầu của nhóm. Bảng dưới là phần mỗi người phụ trách đọc hiểu, kiểm tra và phát triển tiếp.
 
@@ -32,7 +32,7 @@ Phần lớn mã hiện có được viết với công cụ AI (Claude Code) th
 | Quy tắc nghiệp vụ | QT1-QT7, QT8 phía Bán hàng | QT8 phía Kho, QT9-QT14 |
 | Báo cáo | Doanh thu theo chi nhánh/ngày; món bán chạy | Tồn kho và cảnh báo; tiêu hao thực tế so định mức; lãi gộp (tổng hợp) |
 | Design pattern | Strategy; Observer - bên phát | Observer - bên nhận (trừ kho); Factory Method (xuất Excel/PDF) |
-| Test (từ 9 mỗi người) | 28: 21 unit test (có giả lập Kho), 7 test tích hợp | 45: 30 unit test (có giả lập Bán hàng), 15 test tích hợp (trừ kho, rollback) |
+| Test (từ 9 mỗi người) | 30: 22 unit test (có giả lập Kho), 8 test tích hợp | 47: 30 unit test (có giả lập Bán hàng), 17 test tích hợp (trừ kho, rollback) |
 | Sơ đồ sequence/state (từ 2) | Sequence thanh toán; state đơn hàng | Sequence trừ kho; state phiếu nhập |
 | Dữ liệu mẫu (cộng lại từ 120 dòng, 2-3 tháng) | `seed_banhang.sql`: danh mục nền; `DemoDataSeeder`: đơn hàng 3 tháng | `seed_kho.sql`: nguyên liệu, nhà cung cấp, công thức; `DemoDataSeeder`: phiếu nhập, kiểm kê |
 

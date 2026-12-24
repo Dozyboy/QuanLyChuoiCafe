@@ -203,6 +203,31 @@ public sealed class KhoIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void Two_stock_takes_of_the_same_moment_do_not_adjust_twice()               // QT13
+    {
+        _w.Stock(1, 1, 1000, 250);
+        var first = _w.Graph.Inventory.StartStockTake(_w.Keeper, 1);
+        var second = _w.Graph.Inventory.StartStockTake(_w.Keeper, 1);
+        foreach (var take in new[] { first, second })
+            foreach (var line in take.Lines)
+                _w.Graph.Inventory.SetCount(_w.Keeper, take.Id, line.IngredientId, line.IngredientId == 1 ? 940 : line.BookQty,
+                    line.IngredientId == 1 ? "Rơi vãi khi đong" : null);
+        _w.Graph.Inventory.ApproveStockTake(_w.Manager, first.Id);
+
+        Assert.Throws<ValidationException>(() => _w.Graph.Inventory.ApproveStockTake(_w.Manager, second.Id));
+
+        Assert.Equal(940, _w.Quantity(1, 1));
+    }
+
+    [Fact]
+    public void Gross_profit_title_shows_the_whole_months_it_covers()                  // BC05
+    {
+        var table = _w.Graph.StockReports.GrossProfit(_w.Manager, 1, new DateTime(2026, 10, 15), new DateTime(2026, 10, 20));
+
+        Assert.Equal("BC05 Lãi gộp 01/10/2026 - 20/10/2026", table.Title);
+    }
+
+    [Fact]
     public void Cancelling_uses_the_amounts_and_costs_of_the_original_sale()           // QT14
     {
         _w.StockForCoffeeMilk(10);

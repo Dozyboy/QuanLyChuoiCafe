@@ -59,7 +59,7 @@ public interface IOrderWriter
     void AddCustomerPoints(int customerId, int points);
 }
 
-public sealed record OrderSummary(int Id, int BranchId, int ShiftId, int? CustomerId, OrderStatus Status,
+public sealed record OrderSummary(int Id, int BranchId, int ShiftId, bool IsShiftOpen, int? CustomerId, OrderStatus Status,
     decimal Total, IReadOnlyList<Events.SoldItem> Items);
 
 /// <summary>Một giao dịch CSDL: không gọi Commit thì mọi thay đổi bị hoàn tác khi Dispose.</summary>

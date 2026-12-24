@@ -98,6 +98,19 @@ public sealed class SalesIntegrationTests : IDisposable
     }
 
     [Fact]
+    public void Cannot_cancel_an_order_of_a_closed_shift()
+    {
+        var shift = _shifts.Open(_manager, 0);
+        var order = DraftOrder();
+        _sales.Checkout(_manager, order, PaymentMethod.Cash, 116_000);
+        _shifts.Close(_manager, 116_000);
+
+        Assert.Throws<ShiftException>(() => _sales.Cancel(_manager, order.Id, shift.Id, "Khách đổi ý"));
+
+        Assert.Equal(51, _customers.FindByPhone("0900000002").Points);   // điểm giữ nguyên: 40 + 11
+    }
+
+    [Fact]
     public void Cannot_sell_without_open_shift() =>
         Assert.Throws<ShiftException>(() => _sales.NewOrder(_manager));
 

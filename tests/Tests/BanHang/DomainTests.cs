@@ -42,6 +42,17 @@ public class DiscountTests
     }
 
     [Fact]
+    public void Buy_x_get_one_respects_the_minimum_order()
+    {
+        var promotion = new Promotion(1, "Mua 2 tặng 1", PromotionType.BuyXGetOne, 2, 1_000_000, Sample.Now, Sample.Now);
+        var order = Sample.Order((30_000, 3));
+
+        order.ApplyDiscount(DiscountSelector.For(promotion, Sample.Now));
+
+        Assert.Equal(0, order.DiscountAmount);   // chưa đạt đơn tối thiểu
+    }
+
+    [Fact]
     public void Expired_promotion_is_rejected()
     {
         var promotion = new Promotion(1, "Cũ", PromotionType.Percent, 10, 0,
