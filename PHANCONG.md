@@ -15,7 +15,7 @@ Mốc nộp báo cáo PDF và mã nguồn: **30/12/2026**. Ngưỡng số lượ
 | 30 ca test Bán hàng, 47 ca test Kho (tổng 77) | Đạt |
 | TV2: toàn bộ phân hệ Kho | Đã cài đặt (8 form, 10 bảng, 47 test) |
 
-Phần lớn mã hiện có được viết với công cụ AI (Claude Code) theo yêu cầu của nhóm. Bảng dưới là phần mỗi người phụ trách đọc hiểu, kiểm tra và phát triển tiếp.
+Việc dùng công cụ AI được khai báo trong báo cáo. Bảng dưới là phần mỗi người phụ trách đọc hiểu, kiểm tra và phát triển tiếp.
 
 ## 2. Việc cụ thể từng người
 
