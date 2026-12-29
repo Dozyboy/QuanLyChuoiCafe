@@ -41,10 +41,10 @@ public class SalesView : UserControl
         Grid.SetColumn(right, 1);
         Content = new Grid { ColumnDefinitions = new ColumnDefinitions("42*,58*"), Children = { left, right } };
 
-        _category.SelectionChanged += (_, _) => LoadMenu();
-        _keyword.TextChanged += (_, _) => LoadMenu();
+        _category.SelectionChanged += async (_, _) => await this.Try(LoadMenu);
+        _keyword.TextChanged += async (_, _) => await this.Try(LoadMenu);
         _promotion.SelectionChanged += async (_, _) => await ApplyPromotion();
-        _transfer.IsCheckedChanged += (_, _) => RefreshOrder();
+        _transfer.IsCheckedChanged += async (_, _) => await this.Try(RefreshOrder);
         LoadMenu();
         Loaded += async (_, _) => await StartOrder();
     }
@@ -142,8 +142,8 @@ public class InvoiceView : UserControl
             Ui.Row(_branch, Ui.Label("Từ"), _from, Ui.Label("Đến"), _to, Ui.Label("Trạng thái"), _status, Ui.Button("Xem", Reload, true)),
             _master, Ui.Row(Ui.Label("Món của hóa đơn đang chọn", bold: true), cancel, _sum), _detail);
 
-        _branch.Changed += Reload;
-        _master.SelectionChanged += (_, _) => ShowLines();
+        _branch.Changed += async () => await this.Try(Reload);
+        _master.SelectionChanged += async (_, _) => await this.Try(ShowLines);
         Reload();
     }
 

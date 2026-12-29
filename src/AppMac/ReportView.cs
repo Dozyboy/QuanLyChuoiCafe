@@ -25,9 +25,9 @@ public class ReportView : UserControl
         Content = Ui.Stack(
             Ui.Row(_branch, Ui.Label("Báo cáo"), _report, Ui.Label("Từ"), _from, Ui.Label("Đến"), _to, Ui.Button("Xem", RunReport, true)),
             _grid, Ui.Row(Ui.Button("Xuất Excel", ExportExcel), _status));
-        _report.SelectionChanged += async (_, _) => await RunReport();
-        _branch.Changed += async () => await RunReport();
-        Loaded += async (_, _) => await RunReport();
+        _report.SelectionChanged += async (_, _) => await this.Try(RunReport);
+        _branch.Changed += async () => await this.Try(RunReport);
+        Loaded += async (_, _) => await this.Try(RunReport);
     }
 
     public static ReportView ForSales(ServiceGraph services, User user) => new(services, user, new ReportChoice[]

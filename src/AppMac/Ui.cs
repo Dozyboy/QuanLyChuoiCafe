@@ -1,4 +1,5 @@
 using System.Globalization;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
 using Avalonia.VisualTree;
@@ -54,7 +55,8 @@ public static class Ui
             button.Resources["ButtonBackground" + state] = primary ? PrimaryHover : Soft;
             button.Resources["ButtonForeground" + state] = primary ? Brushes.White : Primary;
         }
-        button.Click += async (_, _) => await onClick();
+        // Handler là async void: lỗi không bắt ở đây sẽ làm thoát chương trình.
+        button.Click += async (_, _) => await button.Try(onClick);
         return button;
     }
 
@@ -67,9 +69,12 @@ public static class Ui
         FontWeight = bold ? FontWeight.Bold : FontWeight.Normal
     };
 
-    public static NumericUpDown Number(decimal max, decimal min = 0, decimal increment = 1, double width = 150) => new()
+    /// <summary>Ô nhập số. Mặc định chỉ nhận số nguyên, để số hiển thị luôn đúng bằng số được ghi.</summary>
+    public static NumericUpDown Number(decimal max, decimal min = 0, decimal increment = 1, double width = 150, bool allowDecimals = false) => new()
     {
-        Minimum = min, Maximum = max, Value = min, Increment = increment, FormatString = "#,##0.##", Width = width, Margin = new Thickness(4)
+        Minimum = min, Maximum = max, Value = min, Increment = increment, Width = width, Margin = new Thickness(4),
+        FormatString = allowDecimals ? "#,##0.##" : "#,##0",
+        ParsingNumberStyle = allowDecimals ? NumberStyles.Number : NumberStyles.Integer | NumberStyles.AllowThousands
     };
 
     public static ComboBox Combo<T>(IEnumerable<T> items, double width = 200)
@@ -172,11 +177,14 @@ public static class Ui
     // ---------------------------------------------------------------- hộp thoại
 
     /// <summary>Chạy một thao tác; có lỗi thì hiện thông báo và trả về false.</summary>
-    public static async Task<bool> Try(this Control owner, Action action)
+    public static Task<bool> Try(this Control owner, Action action) =>
+        owner.Try(() => { action(); return Task.CompletedTask; });
+
+    public static async Task<bool> Try(this Control owner, Func<Task> action)
     {
         try
         {
-            action();
+            await action();
             return true;
         }
         catch (DomainException ex)
@@ -235,7 +243,10 @@ public static class Ui
     }
 
     private static Window WindowOf(Control control) =>
-        control as Window ?? (Window)(control.GetVisualRoot() ?? throw new InvalidOperationException("Màn hình đã đóng."));
+        control as Window ?? control.GetVisualRoot() as Window
+        // Điều khiển vừa bị gỡ khỏi màn hình (ví dụ sau khi đăng xuất) thì dùng cửa sổ chính.
+        ?? (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow
+        ?? throw new InvalidOperationException("Màn hình đã đóng.");
 }
 
 /// <summary>Chọn chi nhánh: quản lý chọn tự do, vai trò khác chỉ thấy chi nhánh của mình.</summary>

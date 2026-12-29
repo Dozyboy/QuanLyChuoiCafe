@@ -15,8 +15,8 @@ public class StockAlertView : UserControl
         _services = services;
         _branch = new BranchPicker(services.MasterData.GetBranches(), user);
         Content = Ui.Stack(Ui.Row(_branch, _onlyLow, Ui.Button("Làm mới", Reload), _summary), _grid);
-        _branch.Changed += Reload;
-        _onlyLow.IsCheckedChanged += (_, _) => Reload();
+        _branch.Changed += async () => await this.Try(Reload);
+        _onlyLow.IsCheckedChanged += async (_, _) => await this.Try(Reload);
         Reload();
     }
 
@@ -61,9 +61,9 @@ public class ReceiptView : UserControl
             Ui.Row(Ui.Label("Dòng của phiếu đang chọn", bold: true), Ui.Button("Thêm dòng", AddLine, true),
                 Ui.Button("Bỏ dòng", RemoveLine), Ui.Button("Duyệt phiếu", Approve, true), _total),
             _detail);
-        _branch.Changed += () => Reload();
-        _status.SelectionChanged += (_, _) => Reload();
-        _master.SelectionChanged += (_, _) => ShowLines();
+        _branch.Changed += async () => await this.Try(() => Reload());
+        _status.SelectionChanged += async (_, _) => await this.Try(() => Reload());
+        _master.SelectionChanged += async (_, _) => await this.Try(ShowLines);
         Reload();
     }
 
@@ -105,8 +105,7 @@ public class ReceiptView : UserControl
         if (receipt == null) return;
         var ingredient = Ui.Combo(_ingredients.Values);
         var quantity = Ui.Number(100_000_000, increment: 100);
-        quantity.FormatString = "#,##0";
-        var price = Ui.Number(100_000_000, increment: 10);
+        var price = Ui.Number(100_000_000, increment: 10, allowDecimals: true);
         if (!await this.Ask($"Thêm dòng vào phiếu số {receipt.Id}",
                 ("Nguyên liệu", ingredient), ("Số lượng", quantity), ("Đơn giá (đ)", price))) return;
         await this.Try(() => _services.Inventory.AddReceiptLine(_user, receipt.Id, ((Ingredient)ingredient.SelectedItem).Id,
@@ -149,13 +148,12 @@ public class WasteView : UserControl
         _services = services;
         _user = user;
         _ingredient = Ui.Combo(services.Inventory.GetIngredients());
-        _quantity.FormatString = "#,##0";
         _branch = new BranchPicker(services.MasterData.GetBranches(), user);
         Content = Ui.Stack(_branch,
             Ui.Row(Ui.Label("Nguyên liệu"), _ingredient, Ui.Label("Số lượng"), _quantity, Ui.Label("Lý do"), _reason,
                 Ui.Button("Ghi nhận xuất hủy", Waste, true)),
             Ui.Label("Tồn kho hiện tại của chi nhánh", bold: true), _stock);
-        _branch.Changed += Reload;
+        _branch.Changed += async () => await this.Try(Reload);
         Reload();
     }
 
@@ -193,7 +191,7 @@ public class StockTakeView : UserControl
         _user = user;
         _branch = new BranchPicker(services.MasterData.GetBranches(), user);
         Content = Ui.Stack(Ui.Row(_branch, Ui.Button("Ghi kiểm kê", Save, true), Ui.Label("Dòng để trống số đếm được bỏ qua.")), _grid);
-        _branch.Changed += Reload;
+        _branch.Changed += async () => await this.Try(Reload);
         Reload();
     }
 

@@ -3,11 +3,11 @@ namespace QuanLyChuoiCafe.AppMac;
 /// <summary>Cửa sổ duy nhất: màn hình đăng nhập, sau đó là menu theo quyền và vùng chức năng.</summary>
 public class MainWindow : Window
 {
-    private readonly ServiceGraph _services;
+    private ServiceGraph _services;
 
-    public MainWindow(ServiceGraph services)
+    /// <param name="openServices">Mở CSDL; chạy nền vì lần đầu phải nạp dữ liệu mẫu mất vài giây.</param>
+    public MainWindow(Func<ServiceGraph> openServices)
     {
-        _services = services;
         Title = "Quản lý chuỗi cà phê - trà sữa";
         Width = 1280;
         Height = 780;
@@ -15,7 +15,15 @@ public class MainWindow : Window
         MinHeight = 640;
         Background = Ui.Background;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        ShowLogin();
+
+        var loading = Ui.Label("Đang chuẩn bị dữ liệu, lần chạy đầu có thể mất vài giây...", bold: true);
+        loading.HorizontalAlignment = HorizontalAlignment.Center;
+        Content = loading;
+        Opened += async (_, _) =>
+        {
+            if (await this.Try(async () => _services = await Task.Run(openServices))) ShowLogin();
+            else Close();
+        };
     }
 
     private void ShowLogin()

@@ -31,16 +31,7 @@ public class MacApp : Application
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            try
-            {
-                desktop.MainWindow = new MainWindow(OpenServices(DefaultDatabasePath()));
-            }
-            catch (Exception ex)
-            {
-                desktop.MainWindow = Ui.MessageWindow("Lỗi khởi động", ex.Message);
-            }
-        }
+            desktop.MainWindow = new MainWindow(() => OpenServices(DefaultDatabasePath()));
         base.OnFrameworkInitializationCompleted();
     }
 
